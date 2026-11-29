@@ -17,6 +17,13 @@ export interface RunConfig {
   slideInMs: number
   /** Time the DEAL stamp holds input after a won haggle. tune */
   haggleWinLockMs: number
+  /** Rent Week perks and hazards. All optional, so a plain morning is unchanged. */
+  /** Multiplies every haggle chance (capped at 95%). */
+  haggleChanceMult?: number
+  /** Extra share of the true value a real item sells for. */
+  saleBonus?: number
+  /** Share of the price paid that comes back when a fake cracks. */
+  fakeRefund?: number
 }
 
 export const DEFAULT_CONFIG: RunConfig = {
@@ -189,7 +196,8 @@ export class Run {
   get haggleChance(): number {
     const c = this.current
     if (!c) return 0
-    return SELLER_TABLE[c.item.sellerType].haggle * Math.pow(0.5, c.haggles)
+    const base = SELLER_TABLE[c.item.sellerType].haggle * Math.pow(0.5, c.haggles)
+    return Math.min(0.95, base * (this.config.haggleChanceMult ?? 1))
   }
 
   act(action: Action): ActionResult {
@@ -288,7 +296,9 @@ export class Run {
   }
 
   private sell(e: StallEntry): void {
-    const sold = e.item.trueValue
+    let sold = e.item.trueValue
+    if (e.item.fake) sold += Math.floor(e.paid * (this.config.fakeRefund ?? 0))
+    else if (this.config.saleBonus) sold = dollars(sold * (1 + this.config.saleBonus))
     this.cash += sold
     const deal: Deal = { item: e.item, paid: e.paid, sold, profit: sold - e.paid }
     this.profitTotal += deal.profit

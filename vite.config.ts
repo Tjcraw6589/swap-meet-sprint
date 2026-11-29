@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 
-// One codebase, three targets. Pick with: TARGET=web|crazygames|ios vite build
+// One codebase, three targets. Pick with: TARGET=web|crazygames|ios|steam vite build
 const target = process.env.TARGET ?? 'web'
 
 /** Only the CrazyGames build loads their SDK; every other build has no outside scripts. */

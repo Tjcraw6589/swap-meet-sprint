@@ -5,7 +5,7 @@ import { attachInput } from './game/input.ts'
 import { createLoop } from './game/loop.ts'
 import { Sound } from './game/audio.ts'
 import { shareCardBlob, drawShareCard } from './game/share.ts'
-import { drawCover, drawIcon } from './game/cover.ts'
+import { drawCover, drawIcon, drawLogo } from './game/cover.ts'
 import { STEP_MS } from './game/loop.ts'
 import { setDebug, track, trackedEvents } from './game/events.ts'
 import { getPlatform } from './platform/index.ts'
@@ -123,7 +123,8 @@ if (debug) {
     layout: () => layout,
     events: () => trackedEvents(),
     shareCard: () => drawShareCard(game).toDataURL('image/png'),
-    cover: (w: number, h: number) => drawCover(w, h).toDataURL('image/png'),
+    cover: (w: number, h: number, title = true) => drawCover(w, h, title).toDataURL('image/png'),
+    logo: (w: number, h: number) => drawLogo(w, h).toDataURL('image/png'),
     icon: (size: number, opaque: boolean) => drawIcon(size, opaque).toDataURL('image/png'),
     /** Advance by ms of game time, draw, and return the canvas as a PNG data URL. */
     filmFrame: (ms: number) => {

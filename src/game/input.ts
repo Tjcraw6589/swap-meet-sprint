@@ -78,6 +78,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
       case 'title':
         if (code === 'Enter' || code === 'Space') return 'daily'
         if (code === 'KeyF') return 'free'
+        if (code === 'KeyR') return 'week'
         return null
       case 'offer':
         if (code === 'Enter') return 'watch'
@@ -85,6 +86,11 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
         return null
       case 'finds':
         if (code === 'Escape' || code === 'Enter') return 'home'
+        return null
+      case 'perks':
+        if (code === 'Digit1' || code === 'ArrowLeft' || code === 'KeyA') return 'perk0'
+        if (code === 'Digit2' || code === 'ArrowUp' || code === 'KeyW') return 'perk1'
+        if (code === 'Digit3' || code === 'ArrowRight' || code === 'KeyD') return 'perk2'
         return null
     }
   }

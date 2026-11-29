@@ -6,15 +6,17 @@ import { Run, DEFAULT_CONFIG, type Action, type ActionResult, type RunEvent, typ
 import type { PricedItem } from '../core/items.ts'
 import { GRAIL_COUNT } from '../core/grails.ts'
 import { ClueReaderBot } from '../core/bots.ts'
+import { Week, DAY_NAMES, WEEK_DAYS, WEEK_START_CASH, type DayRecord, type Perk } from '../core/week.ts'
 import type { Platform, RewardPlacement } from '../platform/types.ts'
 import type { SoundName } from './audio.ts'
 import { track } from './events.ts'
+import { money as fmtMoney } from './money.ts'
 import { T } from './theme.ts'
 import { guidedItems, GUIDED_COUNT, GUIDED_SEED, guidedHint } from './guided.ts'
 import { loadKeepers, saveKeepers, startDaily, hasScoredDaily, addFind, utcDate, prettyDate, liveStreak, type Keepers } from './save.ts'
 
-export type Screen = 'title' | 'play' | 'offer' | 'result' | 'finds'
-export type Mode = 'free' | 'daily'
+export type Screen = 'title' | 'play' | 'offer' | 'result' | 'finds' | 'perks'
+export type Mode = 'free' | 'daily' | 'week'
 export type Cmd =
   | Action
   | 'again'
@@ -27,6 +29,11 @@ export type Cmd =
   | 'watch'
   | 'skip'
   | 'double'
+  | 'week'
+  | 'quit'
+  | 'perk0'
+  | 'perk1'
+  | 'perk2'
   | `find${number}`
 
 export type Anchor = 'wallet' | 'seller' | 'card' | 'slot0' | 'slot1' | 'slot2' | 'slot3'
@@ -78,6 +85,8 @@ export interface ResultSummary {
   newBest: boolean
   newFinds: number
   streak: number
+  /** Set for a finished Rent Week. */
+  week: { won: boolean; cleared: number; target: number; lastDay: number; days: DayRecord[] } | null
 }
 
 export interface GameHooks {
@@ -98,6 +107,10 @@ export const INPUT_BUFFER_MS = 220
 export function freePlaySeed(): string {
   const r = Math.floor(Math.random() * 0xffffffff).toString(36)
   return `free-${Date.now().toString(36)}-${r}`
+}
+
+export function weekSeed(): string {
+  return freePlaySeed().replace('free', 'week')
 }
 
 export function dailySeed(date: string): string {
@@ -138,6 +151,9 @@ export class Game {
   adBusy = false
   selectedFind: number | null = null
   newFindsThisRun = 0
+  /** The Rent Week in progress, or the one just finished. */
+  week: Week | null = null
+  perksAt = 0
   /** A press that came while input was locked, kept for a moment. */
   private buffered: { a: Action; until: number } | null = null
   private landedIndex = -1
@@ -157,6 +173,15 @@ export class Game {
     else if (!this.keepers.guided && !opts.seed) this.startRun('free', { guided: true })
     else if (opts.seed) this.startRun('free')
     else this.screen = 'title'
+  }
+
+  /** True on targets with their own window, where the title shows a way out. */
+  get canQuit(): boolean {
+    return typeof this.platform.lifecycle.quit === 'function'
+  }
+
+  private achieve(id: string): void {
+    this.platform.lifecycle.achieve?.(id)
   }
 
   get muted(): boolean {
@@ -182,7 +207,18 @@ export class Game {
   get modeLabel(): string {
     if (this.guided) return 'FIRST MORNING'
     if (this.mode === 'daily') return this.scored ? 'DAILY' : 'PRACTICE'
+    if (this.mode === 'week' && this.week) return `${DAY_NAMES[this.week.day]} ${this.week.day + 1} OF ${WEEK_DAYS}`
     return 'FREE PLAY'
+  }
+
+  /** Cash the current Rent Week morning must end with, or null outside a week. */
+  get weekTarget(): number | null {
+    return this.mode === 'week' && this.week && this.week.status === 'morning' ? this.week.target : null
+  }
+
+  /** The perks on offer on the perk screen. */
+  get perkOffers(): Perk[] {
+    return this.week && this.week.status === 'perks' ? this.week.offers() : []
   }
 
   get hint(): string | null {
@@ -191,6 +227,19 @@ export class Game {
 
   get canOfferDouble(): boolean {
     return this.screen === 'result' && this.mode === 'free' && !this.adBusy && this.platform.ads.canShowRewarded('double_start')
+  }
+
+  /** A new Rent Week, or with `next` the following morning of the one in progress. */
+  startWeek(next = false): void {
+    if (!next || !this.week || this.week.status !== 'morning') this.week = new Week(this.fixedSeed ? `week-${this.fixedSeed}` : weekSeed())
+    this.startRun('week')
+    const w = this.week
+    const hz = w.hazard
+    this.toast = { text: `${DAY_NAMES[w.day]}: end with ${this.dollars(w.target)} or more.${hz ? ` ${hz.name}: ${hz.desc}` : ''}`, until: this.clock + (hz ? 3600 : 2200) }
+  }
+
+  private dollars(n: number): string {
+    return fmtMoney(n)
   }
 
   startRun(mode: Mode, opts: { guided?: boolean } = {}): void {
@@ -205,12 +254,13 @@ export class Game {
         startDaily(this.keepers, this.today)
         saveKeepers(this.platform.storage, this.keepers)
       }
-    } else this.seed = this.fixedSeed ?? freePlaySeed()
+    } else if (mode === 'week' && this.week) this.seed = this.week.morningSeed
+    else this.seed = this.fixedSeed ?? freePlaySeed()
     const startCash = mode === 'free' && !this.guided ? this.nextStartCash : DEFAULT_CONFIG.startCash
     this.nextStartCash = DEFAULT_CONFIG.startCash
     this.run = new Run(
       this.seed,
-      { ...DEFAULT_CONFIG, startCash },
+      mode === 'week' && this.week ? this.week.config() : { ...DEFAULT_CONFIG, startCash },
       this.guided ? { scripted: guidedItems(), pauseTimerBelowIndex: GUIDED_COUNT } : {},
     )
     this.screen = 'play'
@@ -283,7 +333,7 @@ export class Game {
         return
       case 'result':
         if (this.clock < this.resultAt + 600) return
-        if (cmd === 'again') this.startWithBreak(() => this.startRun(this.mode))
+        if (cmd === 'again') this.startWithBreak(() => (this.mode === 'week' ? this.startWeek() : this.startRun(this.mode)))
         else if (cmd === 'share') void this.share()
         else if (cmd === 'home') this.goTitle()
         else if (cmd === 'double') this.watchDoubleStart()
@@ -291,8 +341,21 @@ export class Game {
       case 'title':
         if (cmd === 'daily') this.startWithBreak(() => this.startRun('daily'))
         else if (cmd === 'free') this.startWithBreak(() => this.startRun('free'))
+        else if (cmd === 'week') this.startWithBreak(() => this.startWeek())
+        else if (cmd === 'quit') this.platform.lifecycle.quit?.()
         else if (cmd === 'finds') this.openFinds()
         return
+      case 'perks': {
+        if (this.clock < this.perksAt + 600) return
+        const i = cmd === 'perk0' ? 0 : cmd === 'perk1' ? 1 : cmd === 'perk2' ? 2 : -1
+        const perk = this.perkOffers[i]
+        if (perk && this.week?.pick(perk.id)) {
+          this.press(cmd)
+          this.sfx('deal')
+          this.startWeek(true)
+        }
+        return
+      }
       case 'finds':
         if (cmd === 'home') {
           this.screen = 'title'
@@ -455,6 +518,7 @@ export class Game {
       !this.run.bust &&
       !this.guided &&
       !(this.mode === 'daily' && this.scored) &&
+      this.mode !== 'week' &&
       !this.demoBot &&
       this.platform.ads.canShowRewarded('extra_time')
     if (offer) {
@@ -524,8 +588,9 @@ export class Game {
     const run = this.run
     const k = this.keepers
     this.sessionRuns++
-    const start = run.config.startCash
-    const newBest = !this.guided && run.cash > k.best
+    let start = run.config.startCash
+    const week = this.mode === 'week' ? this.week : null
+    let newBest = !this.guided && !week && run.cash > k.best
     if (!this.guided) {
       k.runs++
       k.lifetimeProfit += run.cash - start
@@ -533,6 +598,34 @@ export class Game {
         k.best = run.cash
         this.platform.lifecycle.happy?.()
       }
+    }
+    let weekInfo: ResultSummary['week'] = null
+    if (week) {
+      const target = week.target
+      const lastDay = week.day
+      const status = week.finish(run.cash)
+      if (week.cleared >= 1) this.achieve('WEEK_MONDAY')
+      if (week.cleared >= 4) this.achieve('WEEK_THURSDAY')
+      if (status === 'won') this.achieve('WEEK_WON')
+      if (status === 'perks') {
+        saveKeepers(this.platform.storage, k)
+        this.screen = 'perks'
+        this.perksAt = this.clock
+        track('week_day', { day: lastDay, cash: run.cash })
+        return
+      }
+      const won = status === 'won'
+      const cleared = week.cleared
+      newBest = cleared > k.weekBestDays || (cleared === k.weekBestDays && won && run.cash > k.weekBestCash)
+      if (newBest) {
+        k.weekBestDays = cleared
+        k.weekBestCash = won ? run.cash : 0
+        this.platform.lifecycle.happy?.()
+      }
+      if (won) k.weeksWon++
+      start = WEEK_START_CASH
+      weekInfo = { won, cleared, target, lastDay, days: week.history.slice() }
+      track('week_end', { won, cleared, cash: run.cash })
     }
     if (this.mode === 'daily' && this.scored) {
       k.dailyScore = run.cash
@@ -542,6 +635,15 @@ export class Game {
       k.dailyBestArt = it ? { category: it.category, artSeed: it.artSeed, palette: it.palette } : null
     }
     if (this.guided) k.guided = true
+    if (!this.guided && !week) {
+      if (run.cash >= 1000) this.achieve('MORNING_1K')
+      if (run.cash >= 5000) this.achieve('MORNING_5K')
+      if (run.bought === 0 && !run.bust) this.achieve('WINDOW_SHOPPER')
+    }
+    if (this.mode === 'daily' && this.scored && this.streak >= 7) this.achieve('STREAK_7')
+    if (k.finds.length >= 1) this.achieve('FIND_1')
+    if (k.finds.length >= 10) this.achieve('FIND_10')
+    if (k.finds.length >= GRAIL_COUNT) this.achieve('FIND_ALL')
     saveKeepers(this.platform.storage, k)
     this.result = {
       score: run.cash,
@@ -556,6 +658,7 @@ export class Game {
       newBest,
       newFinds: this.newFindsThisRun,
       streak: this.streak,
+      week: weekInfo,
     }
     this.screen = 'result'
     this.resultAt = this.clock
@@ -587,6 +690,10 @@ export class Game {
     if (r.mode === 'daily' && this.keepers.dailyScore !== null) {
       const best = this.keepers.dailyBestName ? ` Best deal: ${this.keepers.dailyBestName}, +${money(this.keepers.dailyBestProfit ?? 0)}.` : ''
       return `Swap Meet Sprint, ${this.todayLabel}: I turned $50 into ${money(this.keepers.dailyScore)}.${best} Same morning for everyone today. Can you beat it?`
+    }
+    if (r.week) {
+      const how = r.week.won ? 'I made rent all 7 mornings' : `I made rent ${r.week.cleared} of 7 mornings`
+      return `Swap Meet Sprint, Rent Week: ${how} and turned $50 into ${this.dollars(r.score)}. Can you last the week?`
     }
     const best = r.bestDeal && r.bestDeal.profit > 0 ? ` Best deal: ${r.bestDeal.item.name}, +${money(r.bestDeal.profit)}.` : ''
     return `Swap Meet Sprint: I turned ${money(r.start)} into ${money(r.score)} in one morning.${best}`

@@ -55,7 +55,7 @@ App store links: none yet. When the iPhone app is live, put its link in the meta
 
 ## Files
 
-Game zip: `release/swap-meet-sprint-crazygames-0.1.0.zip` (index.html at the root, relative paths only, about 34 KB).
+Game zip: `release/swap-meet-sprint-crazygames-0.2.0.zip` (index.html at the root, relative paths only, about 34 KB).
 Landscape cover, 1920 by 1080: `store/covers/crazygames-landscape-1920x1080.png`
 Portrait cover, 800 by 1200: `store/covers/crazygames-portrait-800x1200.png`
 Square cover, 800 by 800: `store/covers/crazygames-square-800x800.png`

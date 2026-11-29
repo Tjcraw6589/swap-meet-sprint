@@ -14,7 +14,7 @@ Pricing: No payments
 
 ## Uploads
 
-Upload `release/swap-meet-sprint-itch-0.1.0.zip` and tick "This file will be played in the browser".
+Upload `release/swap-meet-sprint-itch-0.2.0.zip` and tick "This file will be played in the browser".
 
 Embed options:
 Viewport dimensions: 960 by 540

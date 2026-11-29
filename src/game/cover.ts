@@ -32,7 +32,8 @@ function fitScale(text: string, maxW: number, max: number): number {
 }
 
 /** Draw a cover of exactly w by h device pixels. */
-export function drawCover(w: number, h: number): HTMLCanvasElement {
+/** `title: false` leaves the name off, for store art that must carry no text (the Steam library hero). */
+export function drawCover(w: number, h: number, title = true): HTMLCanvasElement {
   const scale = Math.max(1, Math.floor(Math.min(w, h) / 220))
   const lw = Math.ceil(w / scale)
   const lh = Math.ceil(h / scale)
@@ -50,7 +51,7 @@ export function drawCover(w: number, h: number): HTMLCanvasElement {
   const ts = Math.max(1, Math.min(byHeight, ...lines.map((l) => fitScale(l, lw * 0.86, 6))))
   let y = Math.round(lh * 0.06) + 5
   lines.forEach((l, i) => {
-    logo(g, l, lw / 2, y, ts, i === lines.length - 1 ? C.paper : C.gold)
+    if (title) logo(g, l, lw / 2, y, ts, i === lines.length - 1 ? C.paper : C.gold)
     y += GLYPH_H * ts + Math.max(2, Math.round(ts * 1.2))
   })
   const titleBottom = y
@@ -184,5 +185,23 @@ export function drawIcon(size: number, opaque = true): HTMLCanvasElement {
     o.fillRect(0, 0, size, size)
   }
   o.drawImage(small, 0, 0, L, L, 0, 0, size, size)
+  return out
+}
+
+/** The name alone on a clear background, for the Steam library logo. */
+export function drawLogo(w: number, h: number): HTMLCanvasElement {
+  const lines = ['SWAP MEET', 'SPRINT']
+  const ts = Math.max(1, Math.min(Math.floor(h / (lines.length * (GLYPH_H + 3))), ...lines.map((l) => fitScale(l, w * 0.94, 64))))
+  const out = document.createElement('canvas')
+  out.width = w
+  out.height = h
+  const g = out.getContext('2d')!
+  g.imageSmoothingEnabled = false
+  const lineH = GLYPH_H * ts + Math.round(ts * 1.5)
+  let y = Math.round((h - lineH * lines.length) / 2)
+  lines.forEach((l, i) => {
+    logo(g, l, w / 2, y, ts, i === lines.length - 1 ? C.paper : C.gold)
+    y += lineH
+  })
   return out
 }

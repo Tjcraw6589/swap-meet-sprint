@@ -22,6 +22,10 @@ export interface Keepers {
   finds: number[]
   guided: boolean
   muted: boolean
+  /** Rent Week: most mornings cleared, the cash of the best full week, and full weeks won. */
+  weekBestDays: number
+  weekBestCash: number
+  weeksWon: number
 }
 
 export function freshKeepers(): Keepers {
@@ -39,6 +43,9 @@ export function freshKeepers(): Keepers {
     finds: [],
     guided: false,
     muted: false,
+    weekBestDays: 0,
+    weekBestCash: 0,
+    weeksWon: 0,
   }
 }
 

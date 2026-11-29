@@ -11,18 +11,13 @@ import { itemSprite, itemSilhouette, faceSprite, icon, ITEM_PX, FACE_PX } from '
 import { drawScene } from './scene.ts'
 import type { PricedItem, Clue, SellerType } from '../core/items.ts'
 import { GRAILS, GRAIL_COUNT } from '../core/grails.ts'
+import { DAY_NAMES, WEEK_DAYS, QUOTA_MULT } from '../core/week.ts'
+import { amount, money, signed } from './money.ts'
 
 const SELLER_NAME: Record<SellerType, string> = { clueless: 'CLUELESS', fair: 'FAIR', greedy: 'GREEDY' }
 const LINE = GLYPH_H + 2
 
-export function money(n: number): string {
-  const s = `$${Math.abs(Math.round(n)).toLocaleString('en-US')}`
-  return n < 0 ? `minus ${s}` : s
-}
-
-export function signed(n: number): string {
-  return n >= 0 ? `+$${Math.round(n).toLocaleString('en-US')}` : `$${Math.round(-n).toLocaleString('en-US')} lost`
-}
+export { amount, money, signed }
 
 export function clockText(ms: number): string {
   const s = Math.ceil(ms / 1000)
@@ -92,6 +87,9 @@ export class Renderer {
         break
       case 'finds':
         this.drawFinds(game)
+        break
+      case 'perks':
+        this.drawPerks(game)
         break
     }
     this.drawMute(game)
@@ -245,7 +243,8 @@ export class Renderer {
     const cw = measure(cashText, 2) + 11
     const cx = Math.round(L.top.x + L.top.w / 2 - cw / 2)
     this.iconAt('coin', cx, ty + 3)
-    this.shadowText(cashText, cx + 11, ty, C.cash, 2)
+    const target = game.weekTarget
+    this.shadowText(cashText, cx + 11, ty, target !== null && run.cash >= target ? C.good : C.cash, 2)
     this.anchors.set('wallet', { x: cx + 4, y: ty + 6 })
     const modeX = L.mute.x - 4
     if (modeX - measure(game.modeLabel) > cx + cw + 4) this.shadowText(game.modeLabel, modeX, ty + 4, C.text, 1, 'right')
@@ -531,7 +530,9 @@ export class Renderer {
       g.fillRect(x, r.y + 1, 1, awn - 2)
       if (Math.floor((x - r.x) / 3) % 2 === 0) g.fillRect(x, r.y + awn - 1, 1, 1)
     }
-    this.text('YOUR STALL', r.x + r.w / 2, r.y + awn + 1, C.paper, 1, 'center')
+    const need = game.weekTarget
+    const stallTitle = need === null ? 'YOUR STALL' : fitText(`NEED ${money(need)}`, r.w - 4)
+    this.text(stallTitle, r.x + r.w / 2, r.y + awn + 1, need !== null && run.cash >= need ? C.good : C.paper, 1, 'center')
     const body = { x: r.x + 3, y: r.y + awn + LINE + 1, w: r.w - 6, h: r.h - awn - LINE - 4 }
     const slots = run.config.stallSlots
     const vertical = !L.portrait
@@ -664,24 +665,33 @@ export class Renderer {
     const bw = Math.min(L.portrait ? a.w - 24 : 220, a.w - 24)
     const sw = Math.min(Math.max(bw, 264), a.w - 12)
     const k = game.keepers
-    const statLines = joinFit([`Best ${money(k.best)}`, `Streak ${game.streak}`, `Profit ${money(Math.max(0, k.lifetimeProfit))}`], '   ', sw - 10)
+    const statLines = joinFit([`Best ${money(k.best)}`, `Streak ${game.streak}`, `Week ${k.weekBestDays} of ${WEEK_DAYS}`, `Profit ${money(Math.max(0, k.lifetimeProfit))}`], '   ', sw - 10)
     const statsH = (statLines.length + 1) * LINE + 7
-    const contentH = (GLYPH_H * big + 4) * 2 + 2 + LINE + 8 + 34 + 6 + 28 + 8 + statsH
-    let y = a.y + Math.max(L.top.h + 4, Math.round((a.h - contentH) / 2) - (L.portrait ? 20 : 4))
+    // Short wide screens (a 1080p monitor is 320 by 180 here) get tighter rows so nothing overlaps.
+    const compact = !L.portrait && a.h < 210
+    const bh = compact ? 30 : 34
+    const ph = compact ? 22 : 28
+    const rowGap = compact ? 4 : 6
+    const contentH = (GLYPH_H * big + 4) * 2 + 2 + LINE + (compact ? 5 : 8) + bh + rowGap + ph + rowGap + 2 + statsH
+    let y = a.y + Math.max(compact ? 3 : L.top.h + 4, Math.round((a.h - contentH - (compact ? LINE + 2 : 0)) / 2) - (L.portrait ? 20 : compact ? 0 : 4))
     this.logo('SWAP MEET', cx, y, big, C.gold)
     y += GLYPH_H * big + 4
     this.logo('SPRINT', cx, y, big, C.paper)
     y += GLYPH_H * big + 6
     this.shadowText('Buy, haggle or pass. One minute.', cx, y, C.text, 1, 'center')
-    y += LINE + 8
-    const bh = 34
+    y += LINE + (compact ? 5 : 8)
     const bx = Math.round(cx - bw / 2)
     const daily = game.dailyDone
     const dailySub = daily ? `Today: ${money(k.dailyScore ?? 0)}. Replays are practice.` : `${game.todayLabel}. Same items for all.`
     this.button({ x: bx, y, w: bw, h: bh }, 'DAILY MORNING', 'daily', game, { color: 'buy', icon: 'star', sub: dailySub })
-    y += bh + 6
-    this.button({ x: bx, y, w: bw, h: 28 }, 'FREE PLAY', 'free', game, { color: 'haggle', icon: 'right' })
-    y += 28 + 8
+    y += bh + rowGap
+    const half = Math.floor((bw - 6) / 2)
+    const freeR = { x: bx, y, w: half, h: ph }
+    const weekR = { x: bx + bw - half, y, w: half, h: ph }
+    const pair = Math.min(labelScale('FREE PLAY', freeR, false), labelScale('RENT WEEK', weekR, false))
+    this.button(freeR, 'FREE PLAY', 'free', game, { color: 'haggle', scale: pair })
+    this.button(weekR, 'RENT WEEK', 'week', game, { color: 'pass', scale: pair })
+    y += ph + rowGap + 2
     // keepers
     const sr = { x: Math.round(cx - sw / 2), y, w: sw, h: statsH }
     this.panel(sr, C.panelDark, C.ink, C.panel)
@@ -692,6 +702,12 @@ export class Renderer {
     this.text('OPEN SHELF', sr.x + sr.w - 6, fy, C.goldLight, 1, 'right')
     this.region(sr, 'finds')
     this.shadowText('Made by Bal Tak', cx, a.y + a.h - LINE - 2, C.paperShade, 1, 'center')
+    if (game.canQuit) {
+      const q = { x: a.x + 3, y: a.y + 1, w: 34, h: L.top.h - 2 }
+      this.panel(q, C.panel, C.ink, C.panelLight, false)
+      this.text('QUIT', q.x + q.w / 2, q.y + Math.floor((q.h - GLYPH_H) / 2), C.text, 1, 'center')
+      this.region(q, 'quit')
+    }
   }
 
   private logo(s: string, cx: number, y: number, scale: number, color: string): void {
@@ -722,7 +738,8 @@ export class Renderer {
     this.panel(home, C.pass, C.ink, C.passLight, false)
     this.iconAt('home', home.x + 5, home.y + 4, 1, C.text)
     this.region(home, 'home')
-    const title = r.bust ? 'BUST!' : r.mode === 'daily' ? (r.scored ? 'DAILY DONE' : 'PRACTICE OVER') : 'MORNING OVER'
+    const wk = r.week
+    const title = wk ? (wk.won ? 'WEEK COMPLETE' : `OUT ON ${DAY_NAMES[wk.lastDay]}`) : r.bust ? 'BUST!' : r.mode === 'daily' ? (r.scored ? 'DAILY DONE' : 'PRACTICE OVER') : 'MORNING OVER'
     this.text(title, cx, y + 3, C.ink, 1, 'center')
     y += LINE + 6
     const scoreTxt = money(r.score)
@@ -731,6 +748,11 @@ export class Renderer {
     y += GLYPH_H * sc + 4
     this.text(`${money(r.start)} into ${money(r.score)}`, cx, y, C.inkSoft, measure(`${money(r.start)} into ${money(r.score)}`, 2) <= p.w - 12 ? 2 : 1, 'center')
     y += 18
+    if (wk) {
+      const line = wk.won ? 'Rent made all 7 mornings.' : `Made rent ${wk.cleared} of ${WEEK_DAYS}. Needed ${money(wk.target)}.`
+      this.text(fitText(line, p.w - 8), cx, y, wk.won ? C.goodDark : C.badDark, 1, 'center')
+      y += LINE + 5
+    }
     if (r.newBest) {
       this.drawStamp('NEW BEST', C.goodDark, cx, y + 4, 1)
       y += 16
@@ -777,6 +799,67 @@ export class Renderer {
     const scale = Math.min(labelScale('SHARE', shareR, true), labelScale('PLAY AGAIN', againR, false))
     this.button(shareR, 'SHARE', 'share', game, { color: 'pass', icon: 'share', scale })
     this.button(againR, 'PLAY AGAIN', 'again', game, { color: 'buy', sub: L.portrait ? '' : 'Enter or Space', scale })
+  }
+
+  private drawPerks(game: Game): void {
+    const L = this.layout
+    const w = game.week
+    if (!w) return
+    const a = L.area
+    const p = { x: a.x + 6, y: a.y + L.top.h + 2, w: a.w - 12, h: a.h - L.top.h - 8 }
+    this.panel(p, C.paper, C.ink, C.white)
+    const cx = p.x + p.w / 2
+    const last = w.history[w.history.length - 1]
+    let y = p.y + 5
+    const head = `${DAY_NAMES[w.day]} RENT MADE`
+    drawTextShadow(this.g, head, cx, y, C.goodDark, C.paperDark, measure(head, 2) <= p.w - 8 ? 2 : 1, 'center')
+    y += GLYPH_H * 2 + 4
+    if (last) {
+      this.text(fitText(`${money(last.start)} into ${money(last.end)}. Needed ${money(last.target)}.`, p.w - 8), cx, y, C.inkSoft, 1, 'center')
+      y += LINE + 1
+    }
+    const next = w.day + 1
+    const hz = w.hazardFor(next)
+    this.text(fitText(`Next: ${DAY_NAMES[next]}, end with ${QUOTA_MULT[next]}x your cash.`, p.w - 8), cx, y, C.ink, 1, 'center')
+    y += LINE + 1
+    if (hz) {
+      this.text(fitText(`${hz.name}: ${hz.desc}`, p.w - 8), cx, y, C.badDark, 1, 'center')
+      y += LINE + 1
+    }
+    this.text('PICK ONE PERK', cx, y + 2, C.inkSoft, 1, 'center')
+    y += LINE + 5
+    const offers = game.perkOffers
+    const n = Math.max(1, offers.length)
+    const gap = 4
+    const roomH = p.y + p.h - 5 - y
+    const row = !L.portrait
+    const cw = row ? Math.floor((p.w - 8 - gap * (n - 1)) / n) : p.w - 8
+    const ch = row ? roomH : Math.floor((roomH - gap * (n - 1)) / n)
+    offers.forEach((perk, i) => {
+      const r = { x: p.x + 4 + (row ? i * (cw + gap) : 0), y: y + (row ? 0 : i * (ch + gap)), w: cw, h: ch }
+      const cmd = `perk${i}` as Cmd
+      const down = !!game.pressed && game.pressed.cmd === cmd
+      this.panel(r, down ? C.panel : C.panelDark, C.ink, C.panelLight)
+      const lvl = w.level(perk.id)
+      const nameLines = clampLines(wrapText(perk.name, r.w - 8), 2, r.w - 8)
+      const descLines = wrapText(perk.desc, r.w - 8)
+      const tail = perk.max > 1 ? [`Level ${lvl + 1} of ${perk.max}`] : []
+      const total = (nameLines.length + descLines.length + tail.length) * LINE + 3
+      let ty = r.y + Math.max(3, Math.floor((r.h - total) / 2))
+      nameLines.forEach((l) => {
+        this.text(l, r.x + r.w / 2, ty, C.gold, 1, 'center')
+        ty += LINE
+      })
+      ty += 3
+      for (const l of descLines) {
+        if (ty + GLYPH_H > r.y + r.h - 2) break
+        this.text(l, r.x + r.w / 2, ty, C.text, 1, 'center')
+        ty += LINE
+      }
+      for (const l of tail) if (ty + GLYPH_H <= r.y + r.h - 2) this.text(l, r.x + r.w / 2, ty, C.dim, 1, 'center')
+      if (!L.portrait && r.h > 60) this.text(`${i + 1}`, r.x + 4, r.y + 3, C.dim)
+      this.region(r, cmd)
+    })
   }
 
   private drawFinds(game: Game): void {

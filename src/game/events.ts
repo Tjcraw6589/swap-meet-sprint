@@ -9,6 +9,8 @@ export type EventName =
   | 'ad_rewarded_shown'
   | 'ad_break_shown'
   | 'share_tapped'
+  | 'week_day'
+  | 'week_end'
 
 export interface TrackedEvent {
   name: EventName

@@ -1,6 +1,6 @@
 {
   "name": "swap-meet-sprint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A 60 second buy, haggle or pass game. Credit: Bal Tak.",
@@ -16,7 +16,9 @@
     "e2e:headed": "playwright test --headed",
     "release": "node scripts/release.ts",
     "store": "node scripts/store.ts",
-    "build:ios": "node scripts/build-ios.ts"
+    "build:ios": "node scripts/build-ios.ts",
+    "build:steam": "node scripts/build-steam.ts",
+    "balance:week": "node scripts/balance-week.ts"
   },
   "license": "MIT",
   "devDependencies": {

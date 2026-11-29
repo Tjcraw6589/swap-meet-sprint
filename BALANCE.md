@@ -69,3 +69,23 @@ Changing one bot number at a time keeps the median inside the window, so the win
 * Slot wait 4 s: $1,282.
 
 A human who reads clues at roughly the clue reader's speed should land near $1,000. The P90 of $3,925 is the kind of run that makes a share card.
+
+## Rent Week (added 29 Nov 2026)
+
+Seven mornings in a row from `src/core/week.ts`. Cash carries over. A morning is cleared by ending it with at least the target: 1.5, 2, 3, 4, 6, 9 and 12 times the cash that morning started with. A cleared morning offers three perks, pick one. Wednesday, Friday, Saturday and Sunday each bring one hazard. Miss a target and the week ends.
+
+Perks (levels): Fast Talker, a won haggle cuts 10 points more (2). Silver Tongue, haggles work 25% more often (2). Thick Skin, a lost haggle costs half the wait (1). Quick Eye, clues at 0, 0.3 and 0.6 s (1). Hot Stall, items sell one second sooner (2). Early Bird, 8 more seconds (2). Regulars, real items sell for 10% more (3). Receipt Book, a fake pays back 40% of its price (2). Friendly Landlord, every target 12% lower (2).
+
+Hazards: Rain Coming, 12 seconds shorter. Slow Crowd, items take 2 seconds longer to sell. Stubborn Sellers, haggles work a third less often.
+
+Result of `npm run balance:week`, 600 seeded weeks per bot, perks picked at random:
+
+* Clue reader, reaction 0.2 s (faster than a person): wins the week 91%.
+* Clue reader, reaction 0.45 s (a sharp, practised player): wins 47%. Most losses come on Friday to Sunday.
+* Clue reader, reaction 0.8 s (a decent player): wins 4%. Usually out between Wednesday and Friday.
+* Clue reader, reaction 1.3 s (a new player who reads everything): wins 1%. Usually clears two or three mornings.
+* Random bot: never wins. Clears Monday 37% of the time.
+
+So a new player gets a few mornings in, a practised one wins about half their weeks. These are bots, not people; the targets are the numbers to move if real players find it too hard or too easy (`QUOTA_MULT`). `tests/week.test.ts` keeps the sharp bot between 25% and 70%.
+
+A plain morning (Daily and Free Play) is unchanged: the new rule fields default to off, and the numbers at the top of this file still hold.
