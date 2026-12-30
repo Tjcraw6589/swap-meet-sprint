@@ -3,43 +3,43 @@
 
 export const C = {
   // sky from night to full morning
-  skyNight: '#2b1d3a',
-  skyDawn: '#8a4a6b',
-  skyMorning: '#f2b56b',
-  skyBright: '#ffe9b0',
-  sun: '#ffd866',
+  skyNight: '#132c3b',
+  skyDawn: '#af5552',
+  skyMorning: '#ff9355',
+  skyBright: '#ffe6aa',
+  sun: '#ffda78',
   sunGlow: '#ffb347',
-  hillsFar: '#5c3d6e',
-  hillsNear: '#3b2a4f',
+  hillsFar: '#685466',
+  hillsNear: '#2d4855',
   ground: '#8c5a3c',
   groundDark: '#6b4128',
   grass: '#6f9d4a',
   tentA: '#e0524f',
   tentB: '#f2e6d0',
   tentC: '#3f8fa8',
-  bunting: ['#e0524f', '#ffd866', '#3f8fa8', '#6f9d4a', '#f28c6b'],
+  bunting: ['#e0524f', '#ffda78', '#3f8fa8', '#6f9d4a', '#f28c6b'],
 
   // ui panels
-  panel: '#3d2b50',
-  panelLight: '#55406c',
-  panelDark: '#2a1c3a',
-  line: '#9a86b4',
-  paper: '#f6eee0',
+  panel: '#23424a',
+  panelLight: '#39525b',
+  panelDark: '#142733',
+  line: '#81a49f',
+  paper: '#fff2d8',
   paperShade: '#d9cdb8',
   paperDark: '#b8a98f',
-  ink: '#2a1c3a',
+  ink: '#142733',
   inkSoft: '#5a4a6a',
 
   // text
-  text: '#f6eee0',
-  dim: '#b8a9cc',
-  cash: '#ffd866',
+  text: '#fff2d8',
+  dim: '#c5d4cd',
+  cash: '#ffda78',
   cashDark: '#b8860b',
   good: '#7ad17a',
   goodDark: '#3f8f3f',
   bad: '#ff6b6b',
   badDark: '#a83232',
-  gold: '#ffd866',
+  gold: '#ffda78',
   goldLight: '#fff2b0',
   white: '#ffffff',
   black: '#000000',
@@ -60,7 +60,7 @@ export const C = {
 
   // sellers
   clueless: '#7ad17a',
-  fair: '#ffd866',
+  fair: '#ffda78',
   greedy: '#ff6b6b',
 
   // stall
@@ -68,14 +68,14 @@ export const C = {
   woodDark: '#7a4a28',
   woodLight: '#c98a55',
   clothA: '#e0524f',
-  clothB: '#f6eee0',
+  clothB: '#fff2d8',
 
   // chips
-  chip: '#55406c',
-  chipLine: '#9a86b4',
-  bubble: '#f6eee0',
-  bubbleInk: '#2a1c3a',
-  slotEmpty: '#2a1c3a',
+  chip: '#39525b',
+  chipLine: '#81a49f',
+  bubble: '#fff2d8',
+  bubbleInk: '#142733',
+  slotEmpty: '#142733',
 
   // translucent ink for shadows and overlays
   shadow: 'rgba(28,18,38,0.45)',

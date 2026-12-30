@@ -52,8 +52,8 @@ export function drawShareCard(game: Game): HTMLCanvasElement {
       drawText(g, s, cx + dx, y + dy, C.ink, 2, 'center')
     drawText(g, s, cx, y, color, 2, 'center')
   }
-  logo('SWAP MEET', 10, C.gold)
-  logo('SPRINT', 26, C.paper)
+  logo('DAWN AT', 10, C.gold)
+  logo('LOT 9', 26, C.paper)
 
   let y = top + 6
   const label = daily ? `DAILY  ${game.todayLabel.toUpperCase()}` : 'FREE PLAY'

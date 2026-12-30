@@ -180,7 +180,7 @@ export class Game {
   }
 
   get modeLabel(): string {
-    if (this.guided) return 'FIRST MORNING'
+    if (this.guided) return 'DAWN AT LOT 9'
     if (this.mode === 'daily') return this.scored ? 'DAILY' : 'PRACTICE'
     return 'FREE PLAY'
   }
@@ -586,10 +586,10 @@ export class Game {
     if (!r) return ''
     if (r.mode === 'daily' && this.keepers.dailyScore !== null) {
       const best = this.keepers.dailyBestName ? ` Best deal: ${this.keepers.dailyBestName}, +${money(this.keepers.dailyBestProfit ?? 0)}.` : ''
-      return `Swap Meet Sprint, ${this.todayLabel}: I turned $50 into ${money(this.keepers.dailyScore)}.${best} Same morning for everyone today. Can you beat it?`
+      return `Dawn at Lot 9, ${this.todayLabel}: I turned $50 into ${money(this.keepers.dailyScore)}.${best} Same morning for everyone today. Can you beat it?`
     }
     const best = r.bestDeal && r.bestDeal.profit > 0 ? ` Best deal: ${r.bestDeal.item.name}, +${money(r.bestDeal.profit)}.` : ''
-    return `Swap Meet Sprint: I turned ${money(r.start)} into ${money(r.score)} in one morning.${best}`
+    return `Dawn at Lot 9: I turned ${money(r.start)} into ${money(r.score)} in one morning.${best}`
   }
 
   async share(): Promise<boolean> {

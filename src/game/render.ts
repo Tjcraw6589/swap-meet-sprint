@@ -668,11 +668,11 @@ export class Renderer {
     const statsH = (statLines.length + 1) * LINE + 7
     const contentH = (GLYPH_H * big + 4) * 2 + 2 + LINE + 8 + 34 + 6 + 28 + 8 + statsH
     let y = a.y + Math.max(L.top.h + 4, Math.round((a.h - contentH) / 2) - (L.portrait ? 20 : 4))
-    this.logo('SWAP MEET', cx, y, big, C.gold)
+    this.logo('DAWN AT', cx, y, big, C.gold)
     y += GLYPH_H * big + 4
-    this.logo('SPRINT', cx, y, big, C.paper)
+    this.logo('LOT 9', cx, y, big, C.paper)
     y += GLYPH_H * big + 6
-    this.shadowText('Buy, haggle or pass. One minute.', cx, y, C.text, 1, 'center')
+    this.shadowText('Fifty bucks. Sixty seconds.', cx, y, C.text, 1, 'center')
     y += LINE + 8
     const bh = 34
     const bx = Math.round(cx - bw / 2)

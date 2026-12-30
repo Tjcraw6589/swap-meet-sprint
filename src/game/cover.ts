@@ -45,7 +45,7 @@ export function drawCover(w: number, h: number): HTMLCanvasElement {
 
   // the title, sized to a height budget
   const landscape = lw > lh * 1.3
-  const lines = landscape ? ['SWAP MEET', 'SPRINT'] : ['SWAP', 'MEET', 'SPRINT']
+  const lines = landscape ? ['DAWN AT', 'LOT 9'] : ['DAWN','AT','LOT 9']
   const byHeight = Math.floor((lh * (landscape ? 0.46 : 0.4)) / (lines.length * (GLYPH_H + 1.5)))
   const ts = Math.max(1, Math.min(byHeight, ...lines.map((l) => fitScale(l, lw * 0.86, 6))))
   let y = Math.round(lh * 0.06) + 5
