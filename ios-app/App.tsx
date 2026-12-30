@@ -1,4 +1,4 @@
-// Swap Meet Sprint for iPhone: one full screen web view showing the game,
+// Dawn at Lot 9 for iPhone: one full screen web view showing the game,
 // which is bundled inside the app as a single HTML page. Fully offline.
 // The page talks to this side through messages:
 //   save    store a value in native storage, so progress survives

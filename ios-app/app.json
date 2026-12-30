@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Swap Meet Sprint",
+    "name": "Dawn at Lot 9",
     "slug": "swap-meet-sprint",
     "version": "1.0.0",
     "orientation": "portrait",
     "platforms": ["ios"],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#2b1d3a",
+    "backgroundColor": "#192e37",
     "primaryColor": "#ffd866",
     "description": "A one minute trading game. Buy, haggle or pass, spot the fakes and sell for a profit. No account, no tracking.",
     "ios": {
@@ -50,7 +50,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#2b1d3a"
+          "backgroundColor": "#192e37"
         }
       ]
     ],
